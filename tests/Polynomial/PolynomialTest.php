@@ -165,4 +165,48 @@ final class PolynomialTest extends TestCase
         $this->assertSame(0, $reconstructed->coefficientAt(1));
         $this->assertSame(1, $reconstructed->coefficientAt(0));
     }
+
+    public function testAddNormalizesWhenLeadingTermsCancel(): void
+    {
+        // (x + 2) + (x + 3) = 1 in GF(2^8)
+        $p = Polynomial::fromCoefficients($this->gf256, [1, 2]);
+        $p->add(Polynomial::fromCoefficients($this->gf256, [1, 3]));
+
+        $this->assertSame([1], $p->coefficients());
+        $this->assertSame(0, $p->degree());
+        $this->assertSame(1, $p->leadingCoefficient());
+        $this->assertTrue($p->equals(Polynomial::one($this->gf256)));
+    }
+
+    public function testSubtractNormalizesWhenLeadingTermsCancel(): void
+    {
+        // (3x² + 2x + 1) - (3x² + 5) = 2x + 3 in GF(7)
+        $p = Polynomial::fromCoefficients($this->gf7, [3, 2, 1]);
+        $p->sub(Polynomial::fromCoefficients($this->gf7, [3, 0, 5]));
+
+        $this->assertSame([2, 3], $p->coefficients());
+        $this->assertSame(1, $p->degree());
+    }
+
+    public function testSubtractItselfGivesZero(): void
+    {
+        $p = Polynomial::fromCoefficients($this->gf256, [5, 7]);
+        $p->sub(Polynomial::fromCoefficients($this->gf256, [5, 7]));
+
+        $this->assertTrue($p->isZero());
+        $this->assertSame(-1, $p->degree());
+        $this->assertSame([], $p->coefficients());
+    }
+
+    public function testResultOfCancellingAddCanBeUsedAsDivisor(): void
+    {
+        // The divisor reduces to the constant 1, so the remainder must be 0
+        $divisor = Polynomial::fromCoefficients($this->gf256, [1, 2]);
+        $divisor->add(Polynomial::fromCoefficients($this->gf256, [1, 3]));
+
+        $dividend = Polynomial::fromCoefficients($this->gf256, [3, 4, 5]);
+        $dividend->mod($divisor);
+
+        $this->assertTrue($dividend->isZero());
+    }
 }
