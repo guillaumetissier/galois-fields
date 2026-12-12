@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Continuous integration**: GitHub Actions workflow (`.github/workflows/tests.yml`) run on every pull request and on every push to `main`
+  - PHPUnit on PHP 8.1, 8.2, 8.3, 8.4 and 8.5 with the highest allowed dependencies
+  - PHPUnit on PHP 8.1 with the lowest dependencies allowed by `composer.json` (`--prefer-lowest`)
+  - PHPStan (level max) and PHPCS (PSR-12)
+
 ## [1.3.2] - 2026-12-12
 
 ### Fixed
