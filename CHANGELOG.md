@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] - 2026-12-12
+
+### Fixed
+- **GF(2^16) arithmetic**: the polynomial used for GF(65536) is now primitive
+  - `0x1002B` (x^16 + x^5 + x^3 + x + 1) was replaced by `0x1002D` (x^16 + x^5 + x^3 + x^2 + 1)
+  - The old polynomial only generated 21845 of the 65535 non-zero elements, so the log/exp tables were incomplete and `multiply()`, `divide()` and `inverse()` returned wrong results (e.g. `multiply(3, 1)` returned `1`)
+  - Element values computed in GF(2^16) with earlier versions are not compatible with this version
+
+### Added
+- `BinaryExtensionFieldTest`: checks for every field GF(2^2) to GF(2^16) that the log table is complete, that multiplication matches a reference implementation, and that every non-zero element has an inverse
+
 ## [1.3.1] - 2025-02-04
 
 ### Fixed
