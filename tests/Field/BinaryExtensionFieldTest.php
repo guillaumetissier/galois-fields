@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Tests\Field;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\Field\BinaryExtensionField;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -114,6 +115,62 @@ final class BinaryExtensionFieldTest extends TestCase
             'GF(2^8) 0^-1'   => [8, -1],
             'GF(2^8) 0^-255' => [8, -255],
             'GF(2^16) 0^-3'  => [16, -3],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $arguments
+     */
+    #[DataProvider('dataInvalidElementIsRejected')]
+    public function testInvalidElementIsRejected(int $degree, string $operation, array $arguments): void
+    {
+        $field = new BinaryExtensionField($degree);
+
+        $this->expectException(InvalidFieldElementException::class);
+        $field->$operation(...$arguments);
+    }
+
+    /**
+     * @return array<string, array{int, string, array<int, int>}>
+     */
+    public static function dataInvalidElementIsRejected(): array
+    {
+        return [
+            'GF(2^8) add(300, 1)'        => [8, 'add', [300, 1]],
+            'GF(2^8) add(-1, 0)'         => [8, 'add', [-1, 0]],
+            'GF(2^8) subtract(1, 256)'   => [8, 'subtract', [1, 256]],
+            'GF(2^8) multiply(256, 3)'   => [8, 'multiply', [256, 3]],
+            'GF(2^8) multiply(0, 256)'   => [8, 'multiply', [0, 256]],
+            'GF(2^8) divide(5, 300)'     => [8, 'divide', [5, 300]],
+            'GF(2^8) divide(-5, 1)'      => [8, 'divide', [-5, 1]],
+            'GF(2^8) inverse(256)'       => [8, 'inverse', [256]],
+            'GF(2^8) power(-1, 2)'       => [8, 'power', [-1, 2]],
+            'GF(2^2) multiply(4, 1)'     => [2, 'multiply', [4, 1]],
+            'GF(2^16) inverse(65536)'    => [16, 'inverse', [65536]],
+        ];
+    }
+
+    #[DataProvider('dataBoundaryElementsAreAccepted')]
+    public function testBoundaryElementsAreAccepted(int $degree, string $operation, int $a, int $b, int $expected): void
+    {
+        $field = new BinaryExtensionField($degree);
+
+        $this->assertSame($expected, $field->$operation($a, $b));
+    }
+
+    /**
+     * @return array<string, array{int, string, int, int, int}>
+     */
+    public static function dataBoundaryElementsAreAccepted(): array
+    {
+        return [
+            'GF(2^8) add(0, 255)'        => [8, 'add', 0, 255, 255],
+            'GF(2^8) subtract(255, 255)' => [8, 'subtract', 255, 255, 0],
+            'GF(2^8) multiply(255, 1)'   => [8, 'multiply', 255, 1, 255],
+            'GF(2^8) multiply(0, 255)'   => [8, 'multiply', 0, 255, 0],
+            'GF(2^8) divide(0, 255)'     => [8, 'divide', 0, 255, 0],
+            'GF(2^8) power(255, 0)'      => [8, 'power', 255, 0, 1],
+            'GF(2^2) multiply(3, 3)'     => [2, 'multiply', 3, 3, 2],
         ];
     }
 

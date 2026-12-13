@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.6] - 2026-12-13
+
+### Fixed
+- **Binary field input validation**: `BinaryExtensionField::add()`, `subtract()`, `multiply()`, `divide()`, `inverse()` and `power()` now throw `InvalidFieldElementException` when an argument is not an element of GF(2^n), i.e. not in `0..2^n-1`
+  - Out-of-range values previously gave wrong results with only a PHP warning, e.g. in GF(256): `multiply(256, 3)` returned `3`, `inverse(256)` returned `1`, `divide(5, 300)` returned `5`, `add(300, 1)` returned `301`
+  - Prime fields and binary extension fields now reject invalid elements the same way (see 1.3.5)
+  - `GaloisFieldInterface` documents the exception on every arithmetic method
+  - The exponent of `power()` is not restricted
+
+### Added
+- Tests `testInvalidElementIsRejected` and `testBoundaryElementsAreAccepted` in `BinaryExtensionFieldTest`
+
 ## [1.3.5] - 2026-12-13
 
 ### Fixed
