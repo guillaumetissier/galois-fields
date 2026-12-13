@@ -119,6 +119,11 @@ final class BinaryExtensionField implements GaloisFieldInterface
     public function power(int $element, int $exponent): int
     {
         if ($element === 0) {
+            if ($exponent < 0) {
+                // 0^(-n) = (0^-1)^n, and zero has no multiplicative inverse
+                throw new \DivisionByZeroError('Zero cannot be raised to a negative power');
+            }
+
             return $exponent === 0 ? 1 : 0;
         }
 
