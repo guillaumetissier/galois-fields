@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.9] - 2026-12-13
+
+### Fixed
+- **`PolynomialConverter` input validation**
+  - `fromBinaryString()` (and `fromBitString()`) now throw `InvalidArgumentException` when the string contains characters other than `0` and `1`; `bindec()` used to ignore them silently, e.g. `'0000002z'` was read as the zero polynomial
+  - `toBinaryString()` (and `toBitString()`) now throw `InvalidFieldElementException` when a coefficient is not an element of the field; a coefficient such as `300` in GF(2^8) used to produce a 9-bit codeword, shifting every following codeword
+  - Leading zero codewords are still dropped by a round trip, as before (a polynomial does not keep leading zero coefficients)
+
+### Added
+- Tests `testFromBinaryStringRejectsInvalidCharacters` and `testToBinaryStringRejectsCoefficientOutsideField` in `PolynomialConverterTest`
+
 ## [1.3.8] - 2026-12-13
 
 ### Fixed
