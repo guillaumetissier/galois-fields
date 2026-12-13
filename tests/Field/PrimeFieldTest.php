@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Guillaumetissier\GaloisFields\Tests\Field;
 
 use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
+use Guillaumetissier\GaloisFields\Field\PrimeField;
 use Guillaumetissier\GaloisFields\GaloisField;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -149,6 +150,45 @@ final class PrimeFieldTest extends TestCase
             'multiply(6, 6)' => ['multiply', 6, 6, 1],
             'divide(0, 6)'   => ['divide', 0, 6, 0],
             'power(6, -1)'   => ['power', 6, -1, 6],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $arguments
+     */
+    #[DataProvider('dataLargePrimeArithmetic')]
+    public function testLargePrimeArithmetic(int $prime, string $operation, array $arguments, int $expected): void
+    {
+        $field = new PrimeField($prime);
+
+        $this->assertSame($expected, $field->$operation(...$arguments));
+    }
+
+    /**
+     * Primes whose products (and for P63 sums) exceed PHP_INT_MAX
+     *
+     * @return array<string, array{int, string, array<int, int>, int}>
+     */
+    public static function dataLargePrimeArithmetic(): array
+    {
+        $p32 = 4294967311;          // 2^32 + 15
+        $p61 = 2305843009213693951; // 2^61 - 1 (Mersenne prime)
+        $p63 = 9223372036854775783; // largest prime below 2^63
+
+        return [
+            'GF(7) multiply(6, 6), fast path' => [7, 'multiply', [6, 6], 1],
+            'GF(2^32+15) multiply(p-1, p-1)'  => [$p32, 'multiply', [$p32 - 1, $p32 - 1], 1],
+            'GF(2^32+15) multiply(p-1, 2)'    => [$p32, 'multiply', [$p32 - 1, 2], $p32 - 2],
+            'GF(2^32+15) power(p-1, 2)'       => [$p32, 'power', [$p32 - 1, 2], 1],
+            'GF(2^32+15) power(2, p-1)'       => [$p32, 'power', [2, $p32 - 1], 1],
+            'GF(2^61-1) multiply(2^60, 2)'    => [$p61, 'multiply', [1 << 60, 2], 1],
+            'GF(2^61-1) inverse(2)'           => [$p61, 'inverse', [2], 1 << 60],
+            'GF(2^61-1) power(3, p-1)'        => [$p61, 'power', [3, $p61 - 1], 1],
+            'GF(P63) add(p-1, p-1)'           => [$p63, 'add', [$p63 - 1, $p63 - 1], $p63 - 2],
+            'GF(P63) subtract(0, p-1)'        => [$p63, 'subtract', [0, $p63 - 1], 1],
+            'GF(P63) multiply(p-1, p-1)'      => [$p63, 'multiply', [$p63 - 1, $p63 - 1], 1],
+            'GF(P63) divide(1, p-1)'          => [$p63, 'divide', [1, $p63 - 1], $p63 - 1],
+            'GF(P63) power(p-1, 3)'           => [$p63, 'power', [$p63 - 1, 3], $p63 - 1],
         ];
     }
 }
