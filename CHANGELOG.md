@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.7] - 2026-12-13
+
+### Fixed
+- **Integer overflow in large prime fields**: `PrimeField` arithmetic is now correct for every prime that fits in a 64-bit PHP integer
+  - For p > 3037000500, `a * b` exceeded `PHP_INT_MAX` before the reduction modulo p, so `multiply()` and `power()` returned wrong results, e.g. in GF(4294967311): `multiply(p-1, p-1)` returned `4294966891` instead of `1`
+  - Multiplication now uses double-and-add modular multiplication for these primes; smaller primes keep the direct (faster) computation
+  - `add()` and `subtract()` no longer compute `a + b` or `a - b + p`, which could overflow for p > 2^62
+
+### Added
+- Test `testLargePrimeArithmetic` in `PrimeFieldTest`, with primes 2^32 + 15, 2^61 - 1 and 9223372036854775783
+
 ## [1.3.6] - 2026-12-13
 
 ### Fixed

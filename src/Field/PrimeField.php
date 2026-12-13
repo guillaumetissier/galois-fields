@@ -12,6 +12,12 @@ use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
  */
 final class PrimeField implements GaloisFieldInterface
 {
+    /**
+     * Largest p for which (p - 1) * (p - 1) <= PHP_INT_MAX on 64-bit PHP
+     * (3037000499 = floor(sqrt(PHP_INT_MAX)), so p - 1 <= 3037000499)
+     */
+    private const DIRECT_MULTIPLY_LIMIT = 3037000500;
+
     private int $prime;
 
     public function __construct(int $prime)
@@ -52,7 +58,7 @@ final class PrimeField implements GaloisFieldInterface
         $this->assertValidElement($a);
         $this->assertValidElement($b);
 
-        return ($a + $b) % $this->prime;
+        return $this->addMod($a, $b);
     }
 
     /**
@@ -63,7 +69,8 @@ final class PrimeField implements GaloisFieldInterface
         $this->assertValidElement($a);
         $this->assertValidElement($b);
 
-        return ($a - $b + $this->prime) % $this->prime;
+        // a - b + p could overflow for very large p: avoid computing it
+        return $a >= $b ? $a - $b : $a + ($this->prime - $b);
     }
 
     /**
@@ -74,7 +81,7 @@ final class PrimeField implements GaloisFieldInterface
         $this->assertValidElement($a);
         $this->assertValidElement($b);
 
-        return ($a * $b) % $this->prime;
+        return $this->mulMod($a, $b);
     }
 
     /**
@@ -124,9 +131,9 @@ final class PrimeField implements GaloisFieldInterface
 
         while ($exponent > 0) {
             if ($exponent % 2 === 1) {
-                $result = ($result * $base) % $this->prime;
+                $result = $this->mulMod($result, $base);
             }
-            $base = ($base * $base) % $this->prime;
+            $base = $this->mulMod($base, $base);
             $exponent >>= 1;
         }
 
@@ -146,6 +153,38 @@ final class PrimeField implements GaloisFieldInterface
         if (!$this->isValidElement($element)) {
             throw InvalidFieldElementException::notInField($element, $this->prime);
         }
+    }
+
+    /**
+     * (a + b) mod p for a, b in 0..p-1, without overflowing PHP_INT_MAX
+     */
+    private function addMod(int $a, int $b): int
+    {
+        // a + b >= p  <=>  a >= p - b, and p - b never overflows
+        return $a >= $this->prime - $b ? $a - ($this->prime - $b) : $a + $b;
+    }
+
+    /**
+     * (a * b) mod p for a, b in 0..p-1, without overflowing PHP_INT_MAX
+     */
+    private function mulMod(int $a, int $b): int
+    {
+        // Fast path: (p - 1)^2 fits in a 64-bit integer
+        if ($this->prime <= self::DIRECT_MULTIPLY_LIMIT) {
+            return ($a * $b) % $this->prime;
+        }
+
+        // Double-and-add: a * b = sum of a * 2^i for each bit i of b, every step reduced mod p
+        $result = 0;
+        while ($b > 0) {
+            if (($b & 1) === 1) {
+                $result = $this->addMod($result, $a);
+            }
+            $a = $this->addMod($a, $a);
+            $b >>= 1;
+        }
+
+        return $result;
     }
 
     /**
