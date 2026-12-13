@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.5] - 2026-12-13
+
+### Fixed
+- **Prime field input validation**: `PrimeField::add()`, `subtract()`, `multiply()`, `divide()`, `inverse()` and `power()` now throw `InvalidFieldElementException` when an argument is not an element of GF(p), i.e. not in `0..p-1`
+  - Out-of-range values previously gave wrong results without any error, e.g. in GF(7): `inverse(7)` returned `1` (7 ≡ 0 has no inverse), `inverse(-3)` returned `1` instead of `2`, `subtract(1, 9)` returned `-1`, `divide(1, 7)` returned `1`
+  - Callers that passed values outside `0..p-1` must now reduce them modulo p first
+  - The exponent of `power()` is not restricted
+
+### Added
+- `InvalidFieldElementException` (extends `InvalidArgumentException`)
+- Tests `testInvalidElementIsRejected` and `testBoundaryElementsAreAccepted` in `PrimeFieldTest`
+
 ## [1.3.4] - 2026-12-13
 
 ### Fixed

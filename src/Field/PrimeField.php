@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Field;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
+
 /**
  * Implementation of prime Galois fields GF(p) where p is prime.
  * Uses simple modular arithmetic.
@@ -42,23 +44,47 @@ final class PrimeField implements GaloisFieldInterface
         throw new \BadMethodCallException('toAlphaPower() is only available for binary extension fields GF(2^n)');
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..p-1
+     */
     public function add(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         return ($a + $b) % $this->prime;
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..p-1
+     */
     public function subtract(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         return ($a - $b + $this->prime) % $this->prime;
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..p-1
+     */
     public function multiply(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         return ($a * $b) % $this->prime;
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..p-1
+     */
     public function divide(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         if ($b === 0) {
             throw new \DivisionByZeroError('Division by zero in Galois field');
         }
@@ -66,8 +92,13 @@ final class PrimeField implements GaloisFieldInterface
         return $this->multiply($a, $this->inverse($b));
     }
 
+    /**
+     * @throws InvalidFieldElementException if $element is not in 0..p-1
+     */
     public function inverse(int $element): int
     {
+        $this->assertValidElement($element);
+
         if ($element === 0) {
             throw new \DivisionByZeroError('Zero has no multiplicative inverse');
         }
@@ -76,8 +107,13 @@ final class PrimeField implements GaloisFieldInterface
         return $this->modInverse($element, $this->prime);
     }
 
+    /**
+     * @throws InvalidFieldElementException if $element is not in 0..p-1
+     */
     public function power(int $element, int $exponent): int
     {
+        $this->assertValidElement($element);
+
         if ($exponent < 0) {
             $element = $this->inverse($element);
             $exponent = -$exponent;
@@ -100,6 +136,16 @@ final class PrimeField implements GaloisFieldInterface
     public function isValidElement(int $element): bool
     {
         return $element >= 0 && $element < $this->prime;
+    }
+
+    /**
+     * @throws InvalidFieldElementException if $element is not in 0..p-1
+     */
+    private function assertValidElement(int $element): void
+    {
+        if (!$this->isValidElement($element)) {
+            throw InvalidFieldElementException::notInField($element, $this->prime);
+        }
     }
 
     /**

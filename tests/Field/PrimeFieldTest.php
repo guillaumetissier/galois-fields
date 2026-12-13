@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Tests\Field;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\GaloisField;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PrimeFieldTest extends TestCase
@@ -94,5 +96,59 @@ final class PrimeFieldTest extends TestCase
         for ($a = 1; $a < 7; $a++) {
             $this->assertSame(1, $gf->power($a, 6), "Failed for a=$a");
         }
+    }
+
+    /**
+     * @param array<int, int> $arguments
+     */
+    #[DataProvider('dataInvalidElementIsRejected')]
+    public function testInvalidElementIsRejected(string $operation, array $arguments): void
+    {
+        $gf = new GaloisField(7);
+
+        $this->expectException(InvalidFieldElementException::class);
+        $gf->$operation(...$arguments);
+    }
+
+    /**
+     * @return array<string, array{string, array<int, int>}>
+     */
+    public static function dataInvalidElementIsRejected(): array
+    {
+        return [
+            'add(7, 1)'        => ['add', [7, 1]],
+            'add(-1, 0)'       => ['add', [-1, 0]],
+            'subtract(1, 9)'   => ['subtract', [1, 9]],
+            'multiply(-2, 3)'  => ['multiply', [-2, 3]],
+            'divide(1, 7)'     => ['divide', [1, 7]],
+            'divide(8, 1)'     => ['divide', [8, 1]],
+            'inverse(7)'       => ['inverse', [7]],
+            'inverse(-3)'      => ['inverse', [-3]],
+            'power(-3, 1)'     => ['power', [-3, 1]],
+            'power(10, -1)'    => ['power', [10, -1]],
+        ];
+    }
+
+    #[DataProvider('dataBoundaryElementsAreAccepted')]
+    public function testBoundaryElementsAreAccepted(string $operation, int $a, int $b, int $expected): void
+    {
+        $gf = new GaloisField(7);
+
+        $this->assertSame($expected, $gf->$operation($a, $b));
+    }
+
+    /**
+     * @return array<string, array{string, int, int, int}>
+     */
+    public static function dataBoundaryElementsAreAccepted(): array
+    {
+        return [
+            'add(0, 6)'      => ['add', 0, 6, 6],
+            'add(6, 6)'      => ['add', 6, 6, 5],
+            'subtract(0, 6)' => ['subtract', 0, 6, 1],
+            'multiply(6, 6)' => ['multiply', 6, 6, 1],
+            'divide(0, 6)'   => ['divide', 0, 6, 0],
+            'power(6, -1)'   => ['power', 6, -1, 6],
+        ];
     }
 }
