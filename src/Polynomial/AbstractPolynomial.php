@@ -106,7 +106,8 @@ abstract class AbstractPolynomial implements PolynomialInterface
             );
         }
 
-        return $result;
+        // Leading terms may cancel out, e.g. (x + 2) + (x + 3) = 1 in GF(2^n)
+        return self::normalize($result);
     }
 
     /** @return array<int, int> */
@@ -124,7 +125,8 @@ abstract class AbstractPolynomial implements PolynomialInterface
             );
         }
 
-        return $result;
+        // Leading terms may cancel out, e.g. p - p = 0
+        return self::normalize($result);
     }
 
     /** @return array<int, int> */
@@ -164,7 +166,7 @@ abstract class AbstractPolynomial implements PolynomialInterface
             $result[] = $this->field->multiply($coeff, $scalar);
         }
 
-        return $result;
+        return self::normalize($result);
     }
 
     /**
