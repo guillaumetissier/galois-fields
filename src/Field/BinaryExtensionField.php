@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Field;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
+
 /**
  * Implementation of binary extension fields GF(2^n).
  * Uses logarithm and exponential tables for efficient multiplication.
@@ -56,20 +58,38 @@ final class BinaryExtensionField implements GaloisFieldInterface
         return true;
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..2^n-1
+     */
     public function add(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         // Addition in GF(2^n) is XOR
         return $a ^ $b;
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..2^n-1
+     */
     public function subtract(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         // Subtraction is the same as addition in characteristic 2
         return $a ^ $b;
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..2^n-1
+     */
     public function multiply(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         if ($a === 0 || $b === 0) {
             return 0;
         }
@@ -83,8 +103,14 @@ final class BinaryExtensionField implements GaloisFieldInterface
         return $this->exp[$logSum];
     }
 
+    /**
+     * @throws InvalidFieldElementException if $a or $b is not in 0..2^n-1
+     */
     public function divide(int $a, int $b): int
     {
+        $this->assertValidElement($a);
+        $this->assertValidElement($b);
+
         if ($b === 0) {
             throw new \DivisionByZeroError('Division by zero in Galois field');
         }
@@ -104,8 +130,13 @@ final class BinaryExtensionField implements GaloisFieldInterface
         return $this->exp[$logDiff];
     }
 
+    /**
+     * @throws InvalidFieldElementException if $element is not in 0..2^n-1
+     */
     public function inverse(int $element): int
     {
+        $this->assertValidElement($element);
+
         if ($element === 0) {
             throw new \DivisionByZeroError('Zero has no multiplicative inverse');
         }
@@ -116,8 +147,13 @@ final class BinaryExtensionField implements GaloisFieldInterface
         return $this->exp[$logInverse];
     }
 
+    /**
+     * @throws InvalidFieldElementException if $element is not in 0..2^n-1
+     */
     public function power(int $element, int $exponent): int
     {
+        $this->assertValidElement($element);
+
         if ($element === 0) {
             if ($exponent < 0) {
                 // 0^(-n) = (0^-1)^n, and zero has no multiplicative inverse
@@ -145,6 +181,16 @@ final class BinaryExtensionField implements GaloisFieldInterface
     public function isValidElement(int $element): bool
     {
         return $element >= 0 && $element < $this->order;
+    }
+
+    /**
+     * @throws InvalidFieldElementException if $element is not in 0..2^n-1
+     */
+    private function assertValidElement(int $element): void
+    {
+        if (!$this->isValidElement($element)) {
+            throw InvalidFieldElementException::notInField($element, $this->order);
+        }
     }
 
     /**
