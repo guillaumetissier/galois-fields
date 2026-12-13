@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Guillaumetissier\GaloisFields\Tests\Polynomial;
 
 use Guillaumetissier\BitString\BitStringImmutable;
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\GaloisField;
 use Guillaumetissier\GaloisFields\Polynomial\PolynomialConverter;
 use Guillaumetissier\GaloisFields\Polynomial\PolynomialImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class PolynomialConverterTest extends TestCase
@@ -192,5 +194,56 @@ class PolynomialConverterTest extends TestCase
         $backToBinary = $this->converter->toBinaryString($poly);
 
         $this->assertSame('10110101', $backToBinary);
+    }
+
+    #[DataProvider('dataFromBinaryStringRejectsInvalidCharacters')]
+    public function testFromBinaryStringRejectsInvalidCharacters(string $binary): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("only '0' and '1'");
+        $this->converter->fromBinaryString($binary);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function dataFromBinaryStringRejectsInvalidCharacters(): array
+    {
+        // Every string has a valid length (multiple of 8): only the characters are wrong
+        return [
+            'digit 2'             => ['00000020'],
+            'letter'              => ['0000000z'],
+            'leading space'       => [' 0110101'],
+            '0b prefix'           => ['0b101101'],
+            'invalid second byte' => ['10110101x0110010'],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $coefficients
+     */
+    #[DataProvider('dataToBinaryStringRejectsCoefficientOutsideField')]
+    public function testToBinaryStringRejectsCoefficientOutsideField(int $order, array $coefficients): void
+    {
+        $field     = new GaloisField($order);
+        $converter = new PolynomialConverter($field);
+        $poly      = PolynomialImmutable::fromCoefficients($field, $coefficients);
+
+        $this->expectException(InvalidFieldElementException::class);
+        $converter->toBinaryString($poly);
+    }
+
+    /**
+     * @return array<string, array{int, array<int, int>}>
+     */
+    public static function dataToBinaryStringRejectsCoefficientOutsideField(): array
+    {
+        return [
+            'GF(2^8) 300 needs 9 bits'      => [256, [300]],
+            'GF(2^8) 256 as leading term'   => [256, [256, 1]],
+            'GF(2^8) 256 as constant term'  => [256, [1, 256]],
+            'GF(2^8) negative coefficient'  => [256, [-1]],
+            'GF(2^4) 16 needs 5 bits'       => [16, [16]],
+        ];
     }
 }

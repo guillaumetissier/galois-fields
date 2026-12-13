@@ -6,6 +6,7 @@ namespace Guillaumetissier\GaloisFields\Polynomial;
 
 use Guillaumetissier\BitString\BitStringImmutable;
 use Guillaumetissier\BitString\BitStringInterface;
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\Field\GaloisFieldInterface;
 
 /**
@@ -58,11 +59,18 @@ class PolynomialConverter
     /**
      * Build a polynomial from a raw binary string (e.g. '1011010100110010').
      *
-     * @throws \InvalidArgumentException if the bit string length is not a
-     *         multiple of the codeword width
+     * @throws \InvalidArgumentException if the bit string contains characters other than
+     *         '0' and '1', or if its length is not a multiple of the codeword width
      */
     public function fromBinaryString(string $binary): PolynomialImmutable
     {
+        // bindec() silently ignores invalid characters: reject them instead
+        if (preg_match('/[^01]/', $binary) === 1) {
+            throw new \InvalidArgumentException(
+                "Bit string must contain only '0' and '1' characters"
+            );
+        }
+
         $length = strlen($binary);
 
         if ($length % $this->bitsPerCoefficient !== 0) {
@@ -86,6 +94,8 @@ class PolynomialConverter
     /**
      * Convert a polynomial to a BitStringImmutable.
      * Each coefficient is zero-padded to the codeword width, highest degree first.
+     *
+     * @throws InvalidFieldElementException if a coefficient is not an element of the field
      */
     public function toBitString(PolynomialInterface $polynomial): BitStringImmutable
     {
@@ -95,13 +105,23 @@ class PolynomialConverter
     /**
      * Convert a polynomial to a raw binary string (e.g. '1011010100110010').
      * Each coefficient is zero-padded to the codeword width, highest degree first.
+     *
+     * @throws InvalidFieldElementException if a coefficient is not an element of the field,
+     *         i.e. does not fit in the codeword width
      */
     public function toBinaryString(PolynomialInterface $polynomial): string
     {
         $parts = [];
 
         for ($deg = $polynomial->degree(); $deg >= 0; $deg--) {
-            $parts[] = str_pad(decbin($polynomial->coefficientAt($deg)), $this->bitsPerCoefficient, '0', STR_PAD_LEFT);
+            $coefficient = $polynomial->coefficientAt($deg);
+
+            // A wider (or negative) coefficient would produce a codeword of the wrong length
+            if (!$this->field->isValidElement($coefficient)) {
+                throw InvalidFieldElementException::notInField($coefficient, $this->field->getOrder());
+            }
+
+            $parts[] = str_pad(decbin($coefficient), $this->bitsPerCoefficient, '0', STR_PAD_LEFT);
         }
 
         return implode('', $parts);
