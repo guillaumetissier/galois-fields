@@ -163,17 +163,17 @@ final class BinaryExtensionField implements GaloisFieldInterface
             return $exponent === 0 ? 1 : 0;
         }
 
-        if ($exponent === 0) {
-            return 1;
-        }
-
+        // x^(2^n - 1) = 1 for every non-zero x, so the exponent only matters modulo 2^n - 1.
+        // Reducing it first keeps log * exponent small (no overflow for huge exponents)
+        // and handles negative exponents (even PHP_INT_MIN) without negating them.
+        $groupOrder = $this->order - 1;
+        $exponent %= $groupOrder;
         if ($exponent < 0) {
-            $element = $this->inverse($element);
-            $exponent = -$exponent;
+            $exponent += $groupOrder;
         }
 
         // Power using logarithm tables: (α^a)^b = α^(a*b)
-        $logPower = ($this->log[$element] * $exponent) % ($this->order - 1);
+        $logPower = ($this->log[$element] * $exponent) % $groupOrder;
 
         return $this->exp[$logPower];
     }

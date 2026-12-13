@@ -153,6 +153,55 @@ final class PrimeFieldTest extends TestCase
         ];
     }
 
+    #[DataProvider('dataPowerWithExtremeExponent')]
+    public function testPowerWithExtremeExponent(int $prime, int $element, int $exponent, int $expected): void
+    {
+        $field = new PrimeField($prime);
+
+        $this->assertSame($expected, $field->power($element, $exponent));
+    }
+
+    /**
+     * @return array<string, array{int, int, int, int}>
+     */
+    public static function dataPowerWithExtremeExponent(): array
+    {
+        // In GF(7), exponents only matter modulo 6.
+        // 2^63 ≡ 2 (mod 6), so PHP_INT_MAX ≡ 1 and PHP_INT_MIN ≡ -2 ≡ 4.
+        return [
+            'GF(7) 3^PHP_INT_MAX = 3^1'   => [7, 3, PHP_INT_MAX, 3],
+            'GF(7) 3^PHP_INT_MIN = 3^4'   => [7, 3, PHP_INT_MIN, 4],
+            'GF(7) 3^-1'                  => [7, 3, -1, 5],
+            'GF(7) 1^PHP_INT_MIN'         => [7, 1, PHP_INT_MIN, 1],
+            'GF(7) 0^PHP_INT_MAX'         => [7, 0, PHP_INT_MAX, 0],
+            'GF(7) 0^0'                   => [7, 0, 0, 1],
+            'GF(2) 1^PHP_INT_MIN'         => [2, 1, PHP_INT_MIN, 1],
+            'GF(2^61-1) 2^-1 = 2^60'      => [2305843009213693951, 2, -1, 1 << 60],
+            // 2 has order 61 modulo 2^61 - 1, and -2^63 ≡ -8 ≡ 53 (mod 61) since 2^60 ≡ 1 (mod 61)
+            'GF(2^61-1) 2^PHP_INT_MIN'    => [2305843009213693951, 2, PHP_INT_MIN, 1 << 53],
+        ];
+    }
+
+    #[DataProvider('dataPowerOfZeroWithNegativeExponent')]
+    public function testPowerOfZeroWithNegativeExponent(int $prime, int $exponent): void
+    {
+        $field = new PrimeField($prime);
+
+        $this->expectException(\DivisionByZeroError::class);
+        $field->power(0, $exponent);
+    }
+
+    /**
+     * @return array<string, array{int, int}>
+     */
+    public static function dataPowerOfZeroWithNegativeExponent(): array
+    {
+        return [
+            'GF(7) 0^-1'          => [7, -1],
+            'GF(7) 0^PHP_INT_MIN' => [7, PHP_INT_MIN],
+        ];
+    }
+
     /**
      * @param array<int, int> $arguments
      */

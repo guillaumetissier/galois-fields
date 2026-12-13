@@ -115,6 +115,39 @@ final class BinaryExtensionFieldTest extends TestCase
             'GF(2^8) 0^-1'   => [8, -1],
             'GF(2^8) 0^-255' => [8, -255],
             'GF(2^16) 0^-3'  => [16, -3],
+            'GF(2^8) 0^PHP_INT_MIN' => [8, PHP_INT_MIN],
+        ];
+    }
+
+    /**
+     * x^e must equal x^e' when e ≡ e' (mod 2^n - 1), even for exponents near PHP_INT_MAX / PHP_INT_MIN
+     */
+    #[DataProvider('dataPowerWithExtremeExponent')]
+    public function testPowerWithExtremeExponent(int $degree, int $element, int $exponent, int $equivalent): void
+    {
+        $field = new BinaryExtensionField($degree);
+
+        $this->assertSame($field->power($element, $equivalent), $field->power($element, $exponent));
+    }
+
+    /**
+     * @return array<string, array{int, int, int, int}>
+     */
+    public static function dataPowerWithExtremeExponent(): array
+    {
+        // 2^8 ≡ 1 (mod 255), so 2^63 ≡ 2^7 = 128: PHP_INT_MAX ≡ 127 and PHP_INT_MIN = -2^63 ≡ -128 ≡ 127
+        // 2^16 ≡ 1 (mod 65535), so 2^63 ≡ 2^15 = 32768: PHP_INT_MAX ≡ 32767 and PHP_INT_MIN ≡ -32768 ≡ 32767
+        return [
+            'GF(2^8) 2^PHP_INT_MAX'      => [8, 2, PHP_INT_MAX, 127],
+            'GF(2^8) 3^PHP_INT_MAX'      => [8, 3, PHP_INT_MAX, 127],
+            'GF(2^8) 3^PHP_INT_MIN'      => [8, 3, PHP_INT_MIN, 127],
+            'GF(2^8) 1^PHP_INT_MIN'      => [8, 1, PHP_INT_MIN, 0],
+            'GF(2^8) 0^PHP_INT_MAX'      => [8, 0, PHP_INT_MAX, 1],
+            'GF(2^8) 7^(255 * 10^15)'    => [8, 7, 255 * 10 ** 15, 0],
+            'GF(2^8) 7^-255'             => [8, 7, -255, 0],
+            'GF(2^8) 7^-1 = 7^254'       => [8, 7, -1, 254],
+            'GF(2^16) 3^PHP_INT_MAX'     => [16, 3, PHP_INT_MAX, 32767],
+            'GF(2^16) 3^PHP_INT_MIN'     => [16, 3, PHP_INT_MIN, 32767],
         ];
     }
 
