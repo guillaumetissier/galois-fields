@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Polynomial;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\Field\GaloisFieldInterface;
 
 /**
@@ -66,15 +67,31 @@ final class PolynomialArithmetic
     /**
      * Lagrange Interpolation
      *
+     * Points are paired by position: the i-th value of $xs goes with the i-th value of $ys,
+     * whatever the array keys.
+     *
      * @param array<int, int> $xs  Abscises (distinct values)
      * @param array<int, int> $ys  Ordinates (same length as $xs)
      * @return PolynomialImmutable interpolated polynomial
      * @throws \InvalidArgumentException if polynomials have different lengths or $xs has doubles
+     * @throws InvalidFieldElementException if a value of $xs or $ys is not an element of the field
      */
     public function interpolate(array $xs, array $ys): PolynomialImmutable
     {
         if (count($xs) !== count($ys)) {
             throw new \InvalidArgumentException('$xs and $ys must have the same length');
+        }
+
+        // Pair the points by position, even for arrays with arbitrary keys
+        $xs = array_values($xs);
+        $ys = array_values($ys);
+
+        // Check every point up front: with a single point or only zero ordinates,
+        // no field operation would otherwise run on the abscissas
+        foreach (array_merge($xs, $ys) as $value) {
+            if (!$this->field->isValidElement($value)) {
+                throw InvalidFieldElementException::notInField($value, $this->field->getOrder());
+            }
         }
 
         $n = count($xs);

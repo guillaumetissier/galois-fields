@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.11] - 2026-12-13
+
+### Fixed
+- **`PolynomialArithmetic::interpolate()` input validation**
+  - Every abscissa and ordinate is now checked up front and must be an element of the field, otherwise `InvalidFieldElementException` is thrown; with a single point or only zero ordinates, an invalid abscissa such as `8` in GF(7) used to be accepted silently
+  - Points are now paired by position, whatever the array keys; arrays with keys other than `0..n-1` (e.g. after `array_filter()`) used to raise a `TypeError`
+
+### Added
+- Tests `testInterpolateRejectsValueOutsideField` and `testInterpolatePairsPointsByPosition` in `PolynomialArithmeticTest`
+
 ## [1.3.10] - 2026-12-13
 
 ### Fixed
