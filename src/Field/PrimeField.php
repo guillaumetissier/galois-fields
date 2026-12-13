@@ -121,13 +121,25 @@ final class PrimeField implements GaloisFieldInterface
     {
         $this->assertValidElement($element);
 
+        if ($element === 0) {
+            if ($exponent < 0) {
+                // 0^(-n) = (0^-1)^n, and zero has no multiplicative inverse
+                throw new \DivisionByZeroError('Zero has no multiplicative inverse');
+            }
+
+            return $exponent === 0 ? 1 : 0;
+        }
+
+        // Fermat: x^(p - 1) = 1 for every non-zero x, so the exponent only matters modulo p - 1.
+        // Reducing it handles negative exponents (even PHP_INT_MIN) without negating them.
+        $groupOrder = $this->prime - 1;
+        $exponent %= $groupOrder;
         if ($exponent < 0) {
-            $element = $this->inverse($element);
-            $exponent = -$exponent;
+            $exponent += $groupOrder;
         }
 
         $result = 1;
-        $base = $element % $this->prime;
+        $base = $element;
 
         while ($exponent > 0) {
             if ($exponent % 2 === 1) {

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.8] - 2026-12-13
+
+### Fixed
+- **Huge and extreme exponents in `power()`**: both field types now reduce the exponent modulo the order of the multiplicative group (`2^n - 1` or `p - 1`) before computing
+  - `BinaryExtensionField::power()` computed `log * exponent`, which overflowed for large exponents: in GF(256), `power(3, intdiv(PHP_INT_MAX, 10))` returned `95` instead of `193`, and `power(3, PHP_INT_MIN)` returned `1`
+  - Both `BinaryExtensionField::power()` and `PrimeField::power()` negated negative exponents, which overflows for `PHP_INT_MIN`; negative exponents are now handled by the same reduction
+  - `power(0, $exponent)` with a negative exponent still throws `DivisionByZeroError` in both field types
+
+### Added
+- Tests `testPowerWithExtremeExponent` in `BinaryExtensionFieldTest` and `PrimeFieldTest`, and `testPowerOfZeroWithNegativeExponent` in `PrimeFieldTest`
+
 ## [1.3.7] - 2026-12-13
 
 ### Fixed
