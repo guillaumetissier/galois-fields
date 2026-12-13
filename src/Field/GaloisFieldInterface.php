@@ -65,6 +65,8 @@ interface GaloisFieldInterface
 
     /**
      * Raise an element to a power
+     *
+     * @throws \DivisionByZeroError if $element is 0 and $exponent is negative
      */
     public function power(int $element, int $exponent): int;
 

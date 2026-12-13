@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.4] - 2026-12-13
+
+### Fixed
+- **Zero to a negative power in GF(2^n)**: `BinaryExtensionField::power(0, $exponent)` with `$exponent < 0` now throws `DivisionByZeroError`
+  - It previously returned `0`, although zero has no multiplicative inverse
+  - `PrimeField` already threw `DivisionByZeroError`: both field types now behave the same
+  - `GaloisFieldInterface::power()` documents the exception
+
+### Added
+- Tests `testPower` and `testPowerOfZeroWithNegativeExponent` in `BinaryExtensionFieldTest`
+
 ## [1.3.3] - 2026-12-12
 
 ### Fixed

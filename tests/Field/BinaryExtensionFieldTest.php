@@ -67,6 +67,56 @@ final class BinaryExtensionFieldTest extends TestCase
         }
     }
 
+    #[DataProvider('dataPower')]
+    public function testPower(int $degree, int $element, int $exponent, int $expected): void
+    {
+        $field = new BinaryExtensionField($degree);
+
+        $this->assertSame($expected, $field->power($element, $exponent));
+    }
+
+    /**
+     * @return array<string, array{int, int, int, int}>
+     */
+    public static function dataPower(): array
+    {
+        // GF(2^8) with x^8 + x^4 + x^3 + x^2 + 1 (0x11D)
+        return [
+            '0^0 = 1'               => [8, 0, 0, 1],
+            '0^5 = 0'               => [8, 0, 5, 0],
+            '5^0 = 1'               => [8, 5, 0, 1],
+            '5^1 = 5'               => [8, 5, 1, 5],
+            'α^8 = 0x1D'            => [8, 2, 8, 0x1D],
+            'α^255 = 1'             => [8, 2, 255, 1],
+            'α^-1 = 0x8E'           => [8, 2, -1, 0x8E],
+            '1^-7 = 1'              => [8, 1, -7, 1],
+            'GF(2^16) 0^3 = 0'      => [16, 0, 3, 0],
+            'GF(2^16) α^-1 = 0x8016' => [16, 2, -1, 0x8016],
+        ];
+    }
+
+    #[DataProvider('dataPowerOfZeroWithNegativeExponent')]
+    public function testPowerOfZeroWithNegativeExponent(int $degree, int $exponent): void
+    {
+        $field = new BinaryExtensionField($degree);
+
+        $this->expectException(\DivisionByZeroError::class);
+        $field->power(0, $exponent);
+    }
+
+    /**
+     * @return array<string, array{int, int}>
+     */
+    public static function dataPowerOfZeroWithNegativeExponent(): array
+    {
+        return [
+            'GF(2^2) 0^-1'   => [2, -1],
+            'GF(2^8) 0^-1'   => [8, -1],
+            'GF(2^8) 0^-255' => [8, -255],
+            'GF(2^16) 0^-3'  => [16, -3],
+        ];
+    }
+
     /**
      * Shift-and-add multiplication, independent of the log/exp tables.
      */
