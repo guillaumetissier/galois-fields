@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Tests\Polynomial;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\GaloisField;
 use Guillaumetissier\GaloisFields\Polynomial\PolynomialImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PolynomialImmutableTest extends TestCase
@@ -359,5 +361,88 @@ final class PolynomialImmutableTest extends TestCase
 
         $this->assertSame(7, $result->coefficientAt(1)); // 5 + 2 in GF(256)
         $this->assertSame(2, $result->coefficientAt(0)); // 3 + 1 in GF(256)
+    }
+
+    /**
+     * @param array<int, int> $coefficientsA
+     * @param array<int, int> $coefficientsB
+     */
+    #[DataProvider('dataEqualsComparesFields')]
+    public function testEqualsComparesFields(
+        int $orderA,
+        array $coefficientsA,
+        int $orderB,
+        array $coefficientsB,
+        bool $expected
+    ): void {
+        $a = PolynomialImmutable::fromCoefficients(new GaloisField($orderA), $coefficientsA);
+        $b = PolynomialImmutable::fromCoefficients(new GaloisField($orderB), $coefficientsB);
+
+        $this->assertSame($expected, $a->equals($b));
+        $this->assertSame($expected, $b->equals($a));
+    }
+
+    /**
+     * @return array<string, array{int, array<int, int>, int, array<int, int>, bool}>
+     */
+    public static function dataEqualsComparesFields(): array
+    {
+        return [
+            'same coefficients, GF(7) vs GF(256)'      => [7, [1, 2], 256, [1, 2], false],
+            'zero polynomial, GF(7) vs GF(256)'        => [7, [], 256, [], false],
+            'same coefficients, two GF(7) instances'   => [7, [1, 2], 7, [1, 2], true],
+            'different coefficients, same field'       => [7, [1, 2], 7, [1, 3], false],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $coefficients
+     */
+    #[DataProvider('dataFromCoefficientsRejectsInvalidCoefficient')]
+    public function testFromCoefficientsRejectsInvalidCoefficient(int $order, array $coefficients): void
+    {
+        $field = new GaloisField($order);
+
+        $this->expectException(InvalidFieldElementException::class);
+        PolynomialImmutable::fromCoefficients($field, $coefficients);
+    }
+
+    /**
+     * @return array<string, array{int, array<int, int>}>
+     */
+    public static function dataFromCoefficientsRejectsInvalidCoefficient(): array
+    {
+        return [
+            'GF(7) leading 7'           => [7, [7, 1]],
+            'GF(7) constant 7'          => [7, [7]],
+            'GF(7) negative constant'   => [7, [1, -1]],
+            'GF(7) 8 in the middle'     => [7, [1, 8, 0]],
+            'GF(256) 256'               => [256, [256]],
+            'GF(256) 0 then 300'        => [256, [0, 300]],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $coefficients
+     * @param array<int, int> $expected
+     */
+    #[DataProvider('dataFromCoefficientsReindexesKeys')]
+    public function testFromCoefficientsReindexesKeys(array $coefficients, array $expected): void
+    {
+        $poly = PolynomialImmutable::fromCoefficients($this->gf7, $coefficients);
+
+        $this->assertSame($expected, $poly->coefficients());
+    }
+
+    /**
+     * @return array<string, array{array<int, int>, array<int, int>}>
+     */
+    public static function dataFromCoefficientsReindexesKeys(): array
+    {
+        return [
+            'keys 5 and 9'               => [[5 => 3, 9 => 2], [3, 2]],
+            'keys after array_filter'    => [[1 => 4, 3 => 5, 4 => 6], [4, 5, 6]],
+            'leading zero with key 2'    => [[2 => 0, 3 => 1], [1]],
+        ];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Polynomial;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\Field\GaloisFieldInterface;
 
 /**
@@ -18,11 +19,12 @@ abstract class AbstractPolynomial implements PolynomialInterface
 
     /**
      * @param array<int, int> $coefficients
+     * @throws InvalidFieldElementException if a coefficient is not an element of the field
      */
     public function __construct(GaloisFieldInterface $field, array $coefficients)
     {
         $this->field = $field;
-        $this->coefficients = self::normalize($coefficients);
+        $this->coefficients = $this->prepareCoefficients($coefficients);
     }
 
     // -------------------------------------------------------------------------
@@ -86,9 +88,14 @@ abstract class AbstractPolynomial implements PolynomialInterface
         return $result;
     }
 
+    /**
+     * Two polynomials are equal when they are over the same field (compared by order,
+     * as in assertSameField()) and have the same coefficients.
+     */
     public function equals(PolynomialInterface $other): bool
     {
-        return $this->coefficients === $other->coefficients();
+        return $this->field->getOrder() === $other->field()->getOrder()
+            && $this->coefficients === $other->coefficients();
     }
 
     /** @return array<int, int> */
@@ -209,6 +216,35 @@ abstract class AbstractPolynomial implements PolynomialInterface
         }
 
         return [$quotientCoeffs, $remainderCoeffs];
+    }
+
+    /**
+     * Check that every coefficient is an element of the field, re-index the array
+     * (keys must be 0..n, highest degree first) and remove leading zeros.
+     *
+     * @param array<int, int> $coefficients
+     * @return array<int, int>
+     * @throws InvalidFieldElementException if a coefficient is not an element of the field
+     */
+    protected function prepareCoefficients(array $coefficients): array
+    {
+        $coefficients = array_values($coefficients);
+
+        foreach ($coefficients as $coefficient) {
+            $this->assertValidCoefficient($coefficient);
+        }
+
+        return self::normalize($coefficients);
+    }
+
+    /**
+     * @throws InvalidFieldElementException if $coefficient is not an element of the field
+     */
+    protected function assertValidCoefficient(int $coefficient): void
+    {
+        if (!$this->field->isValidElement($coefficient)) {
+            throw InvalidFieldElementException::notInField($coefficient, $this->field->getOrder());
+        }
     }
 
     /**

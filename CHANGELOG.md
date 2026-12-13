@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.10] - 2026-12-13
+
+### Fixed
+- **Polynomial equality**: `equals()` now also compares the fields (by order, like the field check of the arithmetic methods)
+  - `[1, 2]` over GF(7) was considered equal to `[1, 2]` over GF(256)
+- **Polynomial coefficient validation**: `Polynomial` and `PolynomialImmutable` (constructor, `fromCoefficients()`, `constant()`, `monomial()`, `setCoefficients()`, `setCoefficientAt()`) now throw `InvalidFieldElementException` when a coefficient is not an element of the field
+  - Out-of-range coefficients were stored as is: `[7, 1]` over GF(7) kept degree 1 instead of being rejected, and `equals()` / `degree()` gave inconsistent results
+  - On error, `setCoefficients()` and `setCoefficientAt()` leave the polynomial unchanged
+- **Coefficient arrays with arbitrary keys** (e.g. after `array_filter()`) are now re-indexed instead of triggering "Undefined array key" warnings
+
+### Changed
+- `PolynomialConverterTest::testToBinaryStringRejectsCoefficientOutsideField` now builds its polynomials over a larger field than the converter's, since a polynomial can no longer hold coefficients outside its own field
+
+### Added
+- Tests `testEqualsComparesFields`, `testFromCoefficientsRejectsInvalidCoefficient` and `testFromCoefficientsReindexesKeys` in `PolynomialImmutableTest`
+- Tests `testSetCoefficientsRejectsInvalidCoefficient` and `testSetCoefficientAtRejectsInvalidValue` in `PolynomialTest`
+
 ## [1.3.9] - 2026-12-13
 
 ### Fixed

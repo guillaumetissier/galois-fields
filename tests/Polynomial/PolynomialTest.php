@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Tests\Polynomial;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\GaloisField;
 use Guillaumetissier\GaloisFields\Polynomial\Polynomial;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PolynomialTest extends TestCase
@@ -208,5 +210,59 @@ final class PolynomialTest extends TestCase
         $dividend->mod($divisor);
 
         $this->assertTrue($dividend->isZero());
+    }
+
+    /**
+     * @param array<int, int> $coefficients
+     */
+    #[DataProvider('dataSetCoefficientsRejectsInvalidCoefficient')]
+    public function testSetCoefficientsRejectsInvalidCoefficient(array $coefficients): void
+    {
+        $p = Polynomial::fromCoefficients($this->gf7, [1, 2]);
+
+        try {
+            $p->setCoefficients($coefficients);
+            $this->fail('InvalidFieldElementException expected');
+        } catch (InvalidFieldElementException) {
+            // The polynomial is left unchanged
+            $this->assertSame([1, 2], $p->coefficients());
+        }
+    }
+
+    /**
+     * @return array<string, array{array<int, int>}>
+     */
+    public static function dataSetCoefficientsRejectsInvalidCoefficient(): array
+    {
+        return [
+            'leading 7'         => [[7, 1]],
+            'negative constant' => [[1, -3]],
+        ];
+    }
+
+    #[DataProvider('dataSetCoefficientAtRejectsInvalidValue')]
+    public function testSetCoefficientAtRejectsInvalidValue(int $degree, int $value): void
+    {
+        $p = Polynomial::fromCoefficients($this->gf7, [1, 2]);
+
+        try {
+            $p->setCoefficientAt($degree, $value);
+            $this->fail('InvalidFieldElementException expected');
+        } catch (InvalidFieldElementException) {
+            // The polynomial is left unchanged, even when the degree would have extended it
+            $this->assertSame([1, 2], $p->coefficients());
+        }
+    }
+
+    /**
+     * @return array<string, array{int, int}>
+     */
+    public static function dataSetCoefficientAtRejectsInvalidValue(): array
+    {
+        return [
+            'existing degree, 7'       => [0, 7],
+            'existing degree, -1'      => [1, -1],
+            'extending degree, 9'      => [4, 9],
+        ];
     }
 }
