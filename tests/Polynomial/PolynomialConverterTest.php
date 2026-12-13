@@ -223,27 +223,30 @@ class PolynomialConverterTest extends TestCase
      * @param array<int, int> $coefficients
      */
     #[DataProvider('dataToBinaryStringRejectsCoefficientOutsideField')]
-    public function testToBinaryStringRejectsCoefficientOutsideField(int $order, array $coefficients): void
-    {
-        $field     = new GaloisField($order);
-        $converter = new PolynomialConverter($field);
-        $poly      = PolynomialImmutable::fromCoefficients($field, $coefficients);
+    public function testToBinaryStringRejectsCoefficientOutsideField(
+        int $converterOrder,
+        int $polynomialOrder,
+        array $coefficients
+    ): void {
+        // Polynomials reject invalid coefficients themselves, so the polynomial is built
+        // over a larger field than the converter's: its coefficients do not fit in the codeword width
+        $converter = new PolynomialConverter(new GaloisField($converterOrder));
+        $poly      = PolynomialImmutable::fromCoefficients(new GaloisField($polynomialOrder), $coefficients);
 
         $this->expectException(InvalidFieldElementException::class);
         $converter->toBinaryString($poly);
     }
 
     /**
-     * @return array<string, array{int, array<int, int>}>
+     * @return array<string, array{int, int, array<int, int>}>
      */
     public static function dataToBinaryStringRejectsCoefficientOutsideField(): array
     {
         return [
-            'GF(2^8) 300 needs 9 bits'      => [256, [300]],
-            'GF(2^8) 256 as leading term'   => [256, [256, 1]],
-            'GF(2^8) 256 as constant term'  => [256, [1, 256]],
-            'GF(2^8) negative coefficient'  => [256, [-1]],
-            'GF(2^4) 16 needs 5 bits'       => [16, [16]],
+            'GF(2^8) converter, 300 needs 9 bits'     => [256, 65536, [300]],
+            'GF(2^8) converter, 256 as leading term'  => [256, 65536, [256, 1]],
+            'GF(2^8) converter, 256 as constant term' => [256, 65536, [1, 256]],
+            'GF(2^4) converter, 16 needs 5 bits'      => [16, 256, [16]],
         ];
     }
 }

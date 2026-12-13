@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Polynomial;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\Field\GaloisFieldInterface;
 
 /**
@@ -111,22 +112,27 @@ final class Polynomial extends AbstractPolynomial
      * Replace all coefficients
      *
      * @param array<int, int> $coefficients Descending order [a_n, ..., a_0]
+     * @throws InvalidFieldElementException if a coefficient is not an element of the field
      */
     public function setCoefficients(array $coefficients): self
     {
-        $this->coefficients = self::normalize($coefficients);
+        $this->coefficients = $this->prepareCoefficients($coefficients);
 
         return $this;
     }
 
     /**
      * modify coefficient of x^$degree
+     *
+     * @throws InvalidFieldElementException if $value is not an element of the field
      */
     public function setCoefficientAt(int $degree, int $value): self
     {
         if ($degree < 0) {
             throw new \InvalidArgumentException('Degree must be >= 0');
         }
+
+        $this->assertValidCoefficient($value);
 
         // extends the array if degree greater than Polynomial's degree
         if ($degree > $this->degree()) {
