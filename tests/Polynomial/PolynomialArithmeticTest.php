@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Guillaumetissier\GaloisFields\Tests\Polynomial;
 
+use Guillaumetissier\GaloisFields\Exception\InvalidFieldElementException;
 use Guillaumetissier\GaloisFields\GaloisField;
 use Guillaumetissier\GaloisFields\Polynomial\Polynomial;
 use Guillaumetissier\GaloisFields\Polynomial\PolynomialArithmetic;
 use Guillaumetissier\GaloisFields\Polynomial\PolynomialFormatter;
 use Guillaumetissier\GaloisFields\Polynomial\PolynomialImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class PolynomialArithmeticTest extends TestCase
@@ -243,5 +245,59 @@ class PolynomialArithmeticTest extends TestCase
         $d = $this->arithGf7->derivative($p);
 
         $this->assertInstanceOf(PolynomialImmutable::class, $d);
+    }
+
+    /**
+     * @param array<int, int> $xs
+     * @param array<int, int> $ys
+     */
+    #[DataProvider('dataInterpolateRejectsValueOutsideField')]
+    public function testInterpolateRejectsValueOutsideField(array $xs, array $ys): void
+    {
+        $this->expectException(InvalidFieldElementException::class);
+
+        $this->arithGf7->interpolate($xs, $ys);
+    }
+
+    /**
+     * @return array<string, array{array<int, int>, array<int, int>}>
+     */
+    public static function dataInterpolateRejectsValueOutsideField(): array
+    {
+        return [
+            // 1 and 8 are distinct integers but the same element of GF(7)
+            'x = 1 and x = 8'               => [[1, 8], [2, 3]],
+            'single point, x = 8'           => [[8], [3]],
+            'only zero ordinates, x = 9'    => [[0, 9], [0, 0]],
+            'negative abscissa'             => [[0, -1], [1, 2]],
+            'ordinate 7'                    => [[0, 1], [3, 7]],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $xs
+     * @param array<int, int> $ys
+     */
+    #[DataProvider('dataInterpolatePairsPointsByPosition')]
+    public function testInterpolatePairsPointsByPosition(array $xs, array $ys): void
+    {
+        $p = $this->arithGf7->interpolate($xs, $ys);
+
+        // The points are (0, 3), (1, 5) and (2, 1), whatever the keys
+        $this->assertSame(3, $p->evaluate(0));
+        $this->assertSame(5, $p->evaluate(1));
+        $this->assertSame(1, $p->evaluate(2));
+    }
+
+    /**
+     * @return array<string, array{array<int, int>, array<int, int>}>
+     */
+    public static function dataInterpolatePairsPointsByPosition(): array
+    {
+        return [
+            'list keys'                  => [[0, 1, 2], [3, 5, 1]],
+            'keys after array_filter'    => [[2 => 0, 5 => 1, 9 => 2], [3, 5, 1]],
+            'different keys on each side' => [[10 => 0, 11 => 1, 12 => 2], [7 => 3, 8 => 5, 9 => 1]],
+        ];
     }
 }
