@@ -5,12 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.12] - 2026-12-24
 
 ### Changed
+- **`guillaumetissier/bit-string` 2.x is now accepted**, in addition to 1.x (`^1.0 || ^2.0`). The API and the behavior of this library are the same with both versions
 - Security: `SECURITY.md` (1.x supported, private reporting through GitHub), Dependabot updates for the Composer
   dependencies and the GitHub Actions, and a `composer audit` step in CI. The actions are pinned to commit hashes, with
   `actions/checkout` 7 instead of 4.
+- Development: PHPStan 2 and PHP_CodeSniffer 4 are accepted, in addition to PHPStan 1 and PHP_CodeSniffer 3
 
 ## [1.3.11] - 2026-12-13
 
